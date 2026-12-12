@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Chess.com Skinner",
-  "version": "1.0.0",
-  "description": "Cosmetic skins for chess.com: board colors, pieces, highlights, background, custom CSS.",
-  "permissions": ["storage"],
+  "version": "2.0.0",
+  "description": "Cosmetic skins for chess.com: board, textures, pieces, stickers, site colors, fonts, custom art, custom CSS.",
+  "permissions": ["storage", "unlimitedStorage"],
   "action": { "default_popup": "popup.html", "default_title": "Chess.com Skinner" },
+  "options_page": "popup.html",
   "content_scripts": [
     {
       "matches": ["https://www.chess.com/*"],

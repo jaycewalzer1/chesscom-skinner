@@ -2,15 +2,20 @@
 
 Chrome extension that reskins chess.com on the web. CSS only, purely cosmetic.
 
-## Features
+## Skins
 
-- Board: any light/dark square colors, corner radius
-- Pieces: swap to any chess.com piece set, plus effects (neon, glow, grayscale, invert, ghost)
-- Move highlight color
-- Page background color or image
-- Custom CSS box, applied last
-- 7 presets: Midnight, Terminal, Vaporwave, Classic Brown, Mono, Bubblegum, Desert
-- Changes apply live, no reload
+Built in: Downtown '99, Griptape, Blown Out, Curb Wax, Bodega, Subway Tile, Midnight, Terminal, Vaporwave, Classic Brown, Mono.
+
+Make your own, save it under a name, export it as a `.skin.json` file, and import skins other people send you.
+
+## What you can change
+
+- **Board**: square colors, texture (grain, concrete, griptape, halftone, scanlines) and strength, corner radius, border, or your own board image
+- **Pieces**: any chess.com piece set, your own art per piece (12 upload slots), sticker outline, effects, hue, saturation, brightness, size
+- **Highlights and arrows**: color and opacity
+- **Site**: page background, panels, sidebar, accent (buttons), text, links, body and heading fonts, film grain, background image
+- **Custom CSS**: applied last
+- Shuffle button for random palettes. Changes apply live, no reload.
 
 ## Install
 
@@ -19,9 +24,11 @@ Chrome extension that reskins chess.com on the web. CSS only, purely cosmetic.
 3. Click "Load unpacked" and pick this folder
 4. Open chess.com, click the extension icon, pick a skin
 
+To upload images, click "Open the full editor" in the popup first. Chrome closes popups when a file picker opens.
+
 ## Files
 
 - `manifest.json` Manifest V3 config
-- `shared.js` defaults, presets, and the CSS builder
+- `shared.js` defaults, presets, textures, and the CSS builder
 - `content.js` injects the skin into chess.com pages
-- `popup.html` / `popup.js` the settings popup
+- `popup.html` / `popup.js` the editor (popup and full tab)

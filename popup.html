@@ -2,40 +2,119 @@
 <html>
 <head>
 <meta charset="utf-8">
+<title>Chess.com Skinner</title>
 <style>
-  body { width: 300px; margin: 0; padding: 14px; font: 13px/1.4 system-ui, sans-serif; background: #15181f; color: #e7e9ee; }
+  body { width: 360px; margin: 0; padding: 12px 14px 16px; font: 13px/1.4 system-ui, sans-serif; background: #15181f; color: #e7e9ee; }
+  body.tab { width: auto; max-width: 520px; margin: 0 auto; padding-top: 24px; }
   h1 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  details { border-top: 1px solid #2a3040; padding: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; user-select: none; }
   label { display: flex; justify-content: space-between; align-items: center; margin: 7px 0; gap: 8px; }
-  select, input[type=text], input[type=number], textarea { background: #222733; color: #e7e9ee; border: 1px solid #343b4d; border-radius: 6px; padding: 5px 6px; font: inherit; }
-  select, input[type=text] { width: 160px; box-sizing: border-box; }
-  input[type=number] { width: 60px; }
+  select, input[type=text], textarea { background: #222733; color: #e7e9ee; border: 1px solid #343b4d; border-radius: 6px; padding: 5px 6px; font: inherit; }
+  select, input[type=text] { width: 170px; box-sizing: border-box; }
   input[type=color] { width: 42px; height: 26px; padding: 0; border: 0; background: none; }
-  textarea { width: 100%; height: 80px; box-sizing: border-box; font: 11px/1.4 ui-monospace, monospace; }
-  .preview { height: 60px; border-radius: 6px; margin: 10px 0; background-size: 30px 30px; }
-  button { background: #343b4d; color: #e7e9ee; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-  hr { border: 0; border-top: 1px solid #2a3040; margin: 10px 0; }
-  small { color: #8b93a7; }
+  input[type=range] { width: 130px; }
+  .rng { display: flex; align-items: center; gap: 6px; } .rng output { width: 30px; text-align: right; color: #8b93a7; font-variant-numeric: tabular-nums; }
+  textarea { width: 100%; height: 90px; box-sizing: border-box; font: 11px/1.4 ui-monospace, monospace; }
+  .preview { height: 64px; border-radius: 6px; margin: 8px 0 4px; background-repeat: repeat; }
+  button { background: #343b4d; color: #e7e9ee; border: 0; border-radius: 6px; padding: 6px 9px; cursor: pointer; font: inherit; }
+  button:hover { background: #414a61; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  small, .hint { color: #8b93a7; font-size: 11.5px; }
+  .pieces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+  .slot { position: relative; aspect-ratio: 1; border: 1px dashed #4a5370; border-radius: 6px; background: #222733 center/80% no-repeat; display: flex; align-items: center; justify-content: center; color: #8b93a7; font-size: 11px; cursor: pointer; }
+  .slot.has { border-style: solid; color: transparent; }
+  .slot b { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: #c8553d; color: #fff; font-size: 11px; line-height: 16px; text-align: center; display: none; }
+  .slot.has b { display: block; }
+  a { color: #8ecae6; }
 </style>
 </head>
 <body>
-  <h1>Chess.com Skinner <input type="checkbox" id="enabled" title="On/off"></h1>
-  <label>Preset <select id="preset"></select></label>
+  <h1>Chess.com Skinner <input type="checkbox" data-k="enabled" title="On/off"></h1>
+
+  <label>Skin <select id="preset"></select></label>
   <div class="preview" id="preview"></div>
-  <label>Light squares <input type="color" id="light"></label>
-  <label>Dark squares <input type="color" id="dark"></label>
-  <label>Move highlight <input type="color" id="highlight"></label>
-  <label>Recolor highlights <input type="checkbox" id="recolorHighlights"></label>
-  <label>Board corner radius <input type="number" id="boardRadius" min="0" max="40"></label>
-  <hr>
-  <label>Piece set <select id="pieceSet"></select></label>
-  <label>Piece effect <select id="pieceEffect"></select></label>
-  <hr>
-  <label>Page background <input type="color" id="pageBg"></label>
-  <label>Background image <input type="text" id="pageBgImage" placeholder="https://... (optional)"></label>
-  <hr>
-  <div>Custom CSS <small>(applied last)</small></div>
-  <textarea id="customCss" spellcheck="false" placeholder=".piece.wk { filter: hue-rotate(90deg) !important; }"></textarea>
-  <label><small>Changes apply live.</small> <button id="reset">Reset</button></label>
+  <div class="row">
+    <button id="shuffle" title="Random colors">Shuffle colors</button>
+    <button id="saveSkin">Save as...</button>
+    <button id="deleteSkin">Delete</button>
+    <button id="exportSkin">Export</button>
+    <button id="importSkin">Import</button>
+  </div>
+  <div class="hint" id="tabHint">Uploading images? <a href="#" id="openTab">Open the full editor</a> first. The popup closes when a file picker opens.</div>
+
+  <details open>
+    <summary>Board</summary>
+    <label>Light squares <input type="color" data-k="light"></label>
+    <label>Dark squares <input type="color" data-k="dark"></label>
+    <label>Texture <select data-k="boardTexture" id="boardTexture"></select></label>
+    <label>Texture strength <span class="rng"><input type="range" data-k="textureStrength" min="0" max="100"><output></output></span></label>
+    <label>Corner radius <span class="rng"><input type="range" data-k="boardRadius" min="0" max="40"><output></output></span></label>
+    <label>Border width <span class="rng"><input type="range" data-k="boardBorderWidth" min="0" max="16"><output></output></span></label>
+    <label>Border color <input type="color" data-k="boardBorderColor"></label>
+    <label>Board image <span><button data-upload="boardImage" data-max="1200">Upload</button> <button data-clear="boardImage">Clear</button></span></label>
+    <div class="hint">A board image replaces the square colors. Use a full 8x8 board picture.</div>
+  </details>
+
+  <details>
+    <summary>Pieces</summary>
+    <label>Piece set <select data-k="pieceSet" id="pieceSet"></select></label>
+    <label>Effect <select data-k="pieceEffect" id="pieceEffect"></select></label>
+    <label>Sticker outline <input type="checkbox" data-k="stickerOutline"></label>
+    <label>Outline color <input type="color" data-k="stickerColor"></label>
+    <label>Outline width <span class="rng"><input type="range" data-k="stickerWidth" min="1" max="5"><output></output></span></label>
+    <label>Hue shift <span class="rng"><input type="range" data-k="pieceHue" min="0" max="360"><output></output></span></label>
+    <label>Saturation <span class="rng"><input type="range" data-k="pieceSat" min="0" max="300"><output></output></span></label>
+    <label>Brightness <span class="rng"><input type="range" data-k="pieceBright" min="40" max="180"><output></output></span></label>
+    <label>Size <span class="rng"><input type="range" data-k="pieceScale" min="60" max="115"><output></output></span></label>
+    <div>Your own piece art <small>(PNG with transparency works best)</small></div>
+    <div class="pieces" id="pieces"></div>
+    <div class="row"><button id="clearPieces">Clear all custom pieces</button></div>
+  </details>
+
+  <details>
+    <summary>Highlights and arrows</summary>
+    <label>Recolor move highlights <input type="checkbox" data-k="recolorHighlights"></label>
+    <label>Highlight color <input type="color" data-k="highlight"></label>
+    <label>Highlight opacity <span class="rng"><input type="range" data-k="highlightOpacity" min="10" max="100"><output></output></span></label>
+    <label>Recolor arrows <input type="checkbox" data-k="recolorArrows"></label>
+    <label>Arrow color <input type="color" data-k="arrowColor"></label>
+  </details>
+
+  <details>
+    <summary>Site colors and fonts</summary>
+    <label>Recolor the whole site <input type="checkbox" data-k="recolorSite"></label>
+    <label>Page background <input type="color" data-k="pageBg"></label>
+    <label>Panels <input type="color" data-k="panel"></label>
+    <label>Sidebar <input type="color" data-k="sidebar"></label>
+    <label>Accent (buttons) <input type="color" data-k="accent"></label>
+    <label>Text <input type="color" data-k="text"></label>
+    <label>Links <input type="color" data-k="link"></label>
+    <label>Body font <input type="text" data-k="font" list="fonts" placeholder="default"></label>
+    <label>Heading font <input type="text" data-k="headingFont" list="fonts" placeholder="default"></label>
+    <datalist id="fonts">
+      <option value="Impact, 'Arial Black', sans-serif"><option value="'Arial Black', sans-serif">
+      <option value="'Courier New', monospace"><option value="Menlo, Consolas, monospace">
+      <option value="Helvetica, Arial, sans-serif"><option value="Futura, 'Trebuchet MS', sans-serif">
+      <option value="Georgia, serif"><option value="'Times New Roman', serif">
+      <option value="'Comic Sans MS', cursive"><option value="'Marker Felt', 'Comic Sans MS', cursive">
+    </datalist>
+    <div class="hint">Any font installed on your computer works. Type its name.</div>
+    <label>Film grain <span class="rng"><input type="range" data-k="pageGrain" min="0" max="100"><output></output></span></label>
+    <label>Background image <span><button data-upload="pageBgImage" data-max="1920">Upload</button> <button data-clear="pageBgImage">Clear</button></span></label>
+  </details>
+
+  <details>
+    <summary>Custom CSS</summary>
+    <textarea data-k="customCss" spellcheck="false" placeholder=".piece.wk { filter: hue-rotate(90deg) !important; }"></textarea>
+    <div class="hint">Applied last, so it wins over everything above.</div>
+  </details>
+
+  <div class="row" style="justify-content: space-between; align-items: center;">
+    <small>Changes apply live.</small> <button id="reset">Reset everything</button>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <input type="file" id="jsonFile" accept="application/json,.json" hidden>
   <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>
