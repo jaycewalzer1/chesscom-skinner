@@ -49,6 +49,8 @@ function buildSkinCss(s) {
 ${B} {
   background-image: conic-gradient(${s.dark} 0 90deg, ${s.light} 90deg 180deg, ${s.dark} 180deg 270deg, ${s.light} 270deg) !important;
   background-size: 25% 25% !important;
+  background-repeat: repeat !important;
+  background-position: 0 0 !important;
   border-radius: ${Number(s.boardRadius) || 0}px !important;
 }
 :is(${B}) .coordinate-light, .coordinates .coordinate-light { fill: ${s.light} !important; }
