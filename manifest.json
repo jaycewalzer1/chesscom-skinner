@@ -1,16 +1,37 @@
 {
   "manifest_version": 3,
-  "name": "Chess.com Skinner",
-  "version": "2.0.0",
-  "description": "Cosmetic skins for chess.com: board, textures, pieces, stickers, site colors, fonts, custom art, custom CSS.",
-  "permissions": ["storage", "unlimitedStorage"],
-  "action": { "default_popup": "popup.html", "default_title": "Chess.com Skinner" },
+  "name": "Skinner for Chess.com",
+  "version": "2.0.1",
+  "description": "Reskin chess.com: board colors and textures, piece art, stickers, site colors, fonts, saved skins. Cosmetic only.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Chess.com Skinner",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "options_page": "popup.html",
   "content_scripts": [
     {
-      "matches": ["https://www.chess.com/*"],
-      "js": ["shared.js", "content.js"],
+      "matches": [
+        "https://www.chess.com/*"
+      ],
+      "js": [
+        "shared.js",
+        "content.js"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }
