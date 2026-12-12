@@ -18,6 +18,8 @@ Board: square colors, five textures, border, corner radius, or your own board im
 Pieces: any chess.com piece set, your own art for each piece, sticker outlines, glow effects, hue, saturation, brightness, size.
 Highlights and arrows: color and opacity.
 Site: page background, panels, sidebar, buttons, text, links, fonts, film grain, background image.
+Effects: move and capture effects, cursor trail, idle piece animations, team auras, RGB border, CRT and VHS screen filters.
+Your images: drag stickers and GIFs anywhere on the board or page, stamp art on squares, set a custom cursor.
 Custom CSS for anything else.
 
 Save skins by name, export them as files, import skins from friends. Changes apply live.

@@ -18,6 +18,8 @@ function fillSelect(el, pairs) {
 fillSelect($("pieceSet"), [["", "Keep my chess.com set"], ...SKIN_PIECE_SETS.map((s) => [s, s.replace(/_/g, " ")])]);
 fillSelect($("pieceEffect"), Object.keys(SKIN_EFFECTS).map((k) => [k, k]));
 fillSelect($("boardTexture"), SKIN_TEXTURES.map((k) => [k, k]));
+const OPT_LISTS = { SKIN_MOVE_FX, SKIN_TRAILS, SKIN_IDLES, SKIN_SCREENS };
+for (const el of document.querySelectorAll("[data-opts]")) fillSelect(el, OPT_LISTS[el.dataset.opts].map((k) => [k, k]));
 
 function fillPresets() {
   const el = $("preset");
@@ -44,7 +46,7 @@ for (const code of SKIN_PIECE_CODES) {
   d.appendChild(x);
   d.addEventListener("click", (e) => {
     if (e.target === x) { const cp = { ...state.customPieces }; delete cp[code]; state.customPieces = cp; save(); return; }
-    pendingUpload = { piece: code, max: 300, png: true }; $("file").click();
+    pendingUpload = { piece: code, max: 300, png: true, keepGif: true }; $("file").click();
   });
   $("pieces").appendChild(d);
 }
@@ -66,6 +68,7 @@ function render() {
   p.backgroundImage = tex ? `${tex.img}, ${base}` : base;
   p.backgroundSize = tex ? `${tex.size.includes("%") ? "8px 8px" : tex.size}, 32px 32px` : "32px 32px";
   p.boxShadow = `0 0 0 ${Math.min(4, state.boardBorderWidth)}px ${state.boardBorderColor}`;
+  renderStickers();
   for (const slot of document.querySelectorAll(".slot")) {
     const src = (state.customPieces || {})[slot.dataset.piece];
     slot.classList.toggle("has", !!src);
@@ -150,8 +153,15 @@ $("jsonFile").addEventListener("change", async (e) => {
 });
 
 // ---------- image uploads ----------
-function readImage(file, max, png) {
+function readImage(file, max, png, keepGif = true) {
   return new Promise((resolve, reject) => {
+    // Keep GIFs as they are so they stay animated.
+    if (keepGif && file.type === "image/gif") {
+      if (file.size > 4 * 1024 * 1024) return reject(new Error("GIF is over 4 MB"));
+      const r = new FileReader();
+      r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("couldn't read file"));
+      return r.readAsDataURL(file);
+    }
     const img = new Image();
     img.onload = () => {
       const scale = Math.min(1, max / Math.max(img.width, img.height));
@@ -166,17 +176,89 @@ function readImage(file, max, png) {
   });
 }
 for (const b of document.querySelectorAll("[data-upload]")) {
-  b.addEventListener("click", () => { pendingUpload = { key: b.dataset.upload, max: Number(b.dataset.max), png: false }; $("file").click(); });
+  b.addEventListener("click", () => { pendingUpload = { key: b.dataset.upload, max: Number(b.dataset.max), png: !!b.dataset.png, keepGif: !b.dataset.png }; $("file").click(); });
 }
+for (const b of document.querySelectorAll("[data-tile]")) {
+  b.addEventListener("click", () => { pendingUpload = { tile: b.dataset.tile, max: 150, png: true, keepGif: false }; $("file").click(); });
+}
+for (const b of document.querySelectorAll("[data-cleartile]")) {
+  b.addEventListener("click", async () => { state[b.dataset.cleartile] = ""; await bakeTiles(); save(); });
+}
+$("addSticker").addEventListener("click", () => { pendingUpload = { sticker: true, max: 700, png: true, keepGif: true }; $("file").click(); });
+
+// Stamp the light/dark square art onto an 8x8 board picture and use it as the board image.
+function loadImg(src) { return new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+async function bakeTiles() {
+  if (!state.lightTile && !state.darkTile) { state.boardImage = ""; return; }
+  const [lt, dt] = await Promise.all([loadImg(state.lightTile), loadImg(state.darkTile)]);
+  const S = 1200, q = S / 8, c = document.createElement("canvas"); c.width = c.height = S;
+  const g = c.getContext("2d");
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const dark = (r + f) % 2 === 1, img = dark ? dt : lt;
+    g.fillStyle = dark ? state.dark : state.light; g.fillRect(f * q, r * q, q, q);
+    if (img) g.drawImage(img, f * q, r * q, q, q);
+  }
+  state.boardImage = c.toDataURL("image/jpeg", 0.88);
+}
+
+// ---------- stickers ----------
+let stickerSig = "";
+function renderStickers() {
+  const list = state.stickers || [];
+  const sig = list.map((s) => s.id).join(",");
+  const box = $("stickers");
+  if (sig !== stickerSig) {
+    stickerSig = sig; box.textContent = "";
+    for (const st of list) {
+      const row = document.createElement("div"); row.className = "stk"; row.dataset.id = st.id;
+      const img = document.createElement("img"); img.src = st.src; row.appendChild(img);
+      const c = document.createElement("div"); row.appendChild(c);
+      const field = (label, el) => { const l = document.createElement("label"); l.append(label, el); c.appendChild(l); return el; };
+      const sel = (key, opts) => { const e = document.createElement("select"); e.dataset.s = key; for (const o of opts) { const op = document.createElement("option"); op.value = op.textContent = o; e.appendChild(op); } return e; };
+      const rng = (key, min, max) => { const e = document.createElement("input"); e.type = "range"; e.min = min; e.max = max; e.dataset.s = key; return e; };
+      field("Stick to", sel("anchor", ["board", "page"]));
+      field("Size", rng("w", 3, 150));
+      field("Rotate", rng("rot", -180, 180));
+      field("Opacity", rng("opacity", 5, 100));
+      field("Blend", sel("blend", SKIN_BLENDS));
+      const del = document.createElement("button"); del.textContent = "Remove"; del.dataset.del = "1"; c.appendChild(del);
+      box.appendChild(row);
+    }
+  }
+  for (const row of box.children) {
+    const st = list.find((s) => s.id === row.dataset.id); if (!st) continue;
+    for (const el of row.querySelectorAll("[data-s]")) if (document.activeElement !== el) el.value = st[el.dataset.s];
+  }
+}
+function editSticker(e) {
+  const row = e.target.closest(".stk"); if (!row) return;
+  const key = e.target.dataset.s; if (!key) return;
+  state.stickers = state.stickers.map((s) => s.id === row.dataset.id ? { ...s, [key]: e.target.type === "range" ? Number(e.target.value) : e.target.value } : s);
+  save();
+}
+$("stickers").addEventListener("input", editSticker);
+$("stickers").addEventListener("change", editSticker);
+$("stickers").addEventListener("click", (e) => {
+  if (!e.target.dataset.del) return;
+  const id = e.target.closest(".stk").dataset.id;
+  state.stickers = state.stickers.filter((s) => s.id !== id); save();
+});
 for (const b of document.querySelectorAll("[data-clear]")) {
-  b.addEventListener("click", () => { state[b.dataset.clear] = ""; save(); });
+  b.addEventListener("click", () => {
+    state[b.dataset.clear] = "";
+    if (b.dataset.clear === "boardImage") { state.lightTile = ""; state.darkTile = ""; }
+    save();
+  });
 }
 $("file").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f || !pendingUpload) return;
   try {
-    const url = await readImage(f, pendingUpload.max, pendingUpload.png);
-    if (pendingUpload.piece) state.customPieces = { ...state.customPieces, [pendingUpload.piece]: url };
+    const url = await readImage(f, pendingUpload.max, pendingUpload.png, pendingUpload.keepGif !== false);
+    if (pendingUpload.sticker) {
+      state.stickers = [...(state.stickers || []), { id: "s" + Date.now().toString(36), src: url, anchor: "board", x: 50, y: 50, w: 30, rot: -8, opacity: 100, blend: "normal" }];
+    } else if (pendingUpload.tile) { state[pendingUpload.tile] = url; await bakeTiles(); }
+    else if (pendingUpload.piece) state.customPieces = { ...state.customPieces, [pendingUpload.piece]: url };
     else state[pendingUpload.key] = url;
     save();
   } catch (err) { alert("Couldn't load that image: " + err.message); }

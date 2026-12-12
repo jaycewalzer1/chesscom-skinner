@@ -26,6 +26,9 @@
   .slot.has { border-style: solid; color: transparent; }
   .slot b { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: #c8553d; color: #fff; font-size: 11px; line-height: 16px; text-align: center; display: none; }
   .slot.has b { display: block; }
+  .stk { display: grid; grid-template-columns: 54px 1fr; gap: 8px; padding: 8px 0; border-top: 1px dashed #2a3040; }
+  .stk img { width: 54px; height: 54px; object-fit: contain; background: #222733; border-radius: 6px; }
+  .stk label { margin: 3px 0; } .stk select { width: 110px; } .stk input[type=range] { width: 110px; }
   a { color: #8ecae6; }
 </style>
 </head>
@@ -54,6 +57,9 @@
     <label>Border color <input type="color" data-k="boardBorderColor"></label>
     <label>Board image <span><button data-upload="boardImage" data-max="1200">Upload</button> <button data-clear="boardImage">Clear</button></span></label>
     <div class="hint">A board image replaces the square colors. Use a full 8x8 board picture.</div>
+    <label>Light square art <span><button data-tile="lightTile">Upload</button> <button data-cleartile="lightTile">Clear</button></span></label>
+    <label>Dark square art <span><button data-tile="darkTile">Upload</button> <button data-cleartile="darkTile">Clear</button></span></label>
+    <div class="hint">Square art gets stamped on every light or dark square.</div>
   </details>
 
   <details>
@@ -73,12 +79,39 @@
   </details>
 
   <details>
+    <summary>Effects</summary>
+    <label>Move effect <select data-k="moveEffect" data-opts="SKIN_MOVE_FX"></select></label>
+    <label>Capture effect <select data-k="captureEffect" data-opts="SKIN_MOVE_FX"></select></label>
+    <label>Effect color <input type="color" data-k="effectColor"></label>
+    <label>Cursor trail <select data-k="cursorTrail" data-opts="SKIN_TRAILS"></select></label>
+    <label>Trail color <input type="color" data-k="trailColor"></label>
+    <label>Piece idle animation <select data-k="pieceIdle" data-opts="SKIN_IDLES"></select></label>
+    <label>White team aura <span><input type="checkbox" data-k="auraWhite"> <input type="color" data-k="auraWhiteColor"></span></label>
+    <label>Black team aura <span><input type="checkbox" data-k="auraBlack"> <input type="color" data-k="auraBlackColor"></span></label>
+    <label>RGB board border <input type="checkbox" data-k="rgbBorder"></label>
+    <label>Screen filter <select data-k="screenFilter" data-opts="SKIN_SCREENS"></select></label>
+    <label>Random skin every visit <input type="checkbox" data-k="randomSkin"></label>
+    <div class="hint">Random skin picks from the built-in skins and your saved ones each time a chess.com page loads.</div>
+  </details>
+
+  <details>
+    <summary>Stickers and images</summary>
+    <div class="row"><button id="addSticker">Add image</button> <label style="margin:0">Drag mode <input type="checkbox" data-k="stickerEdit"></label></div>
+    <div class="hint">Slap any image (GIFs too) on the board or the page. Turn on drag mode, then on chess.com: drag to move, scroll to resize, shift+scroll to rotate. Turn it off to play.</div>
+    <div id="stickers"></div>
+    <label>Mouse cursor <span><button data-upload="cursorImage" data-max="40" data-png="1">Upload</button> <button data-clear="cursorImage">Clear</button></span></label>
+  </details>
+
+  <details>
     <summary>Highlights and arrows</summary>
     <label>Recolor move highlights <input type="checkbox" data-k="recolorHighlights"></label>
     <label>Highlight color <input type="color" data-k="highlight"></label>
     <label>Highlight opacity <span class="rng"><input type="range" data-k="highlightOpacity" min="10" max="100"><output></output></span></label>
     <label>Recolor arrows <input type="checkbox" data-k="recolorArrows"></label>
     <label>Arrow color <input type="color" data-k="arrowColor"></label>
+    <label>Recolor legal-move dots <input type="checkbox" data-k="recolorHints"></label>
+    <label>Dot color <input type="color" data-k="hintColor"></label>
+    <label>Hover square color <input type="color" data-k="hoverColor"></label>
   </details>
 
   <details>

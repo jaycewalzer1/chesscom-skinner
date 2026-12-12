@@ -27,11 +27,30 @@ const SKIN_BASE = {
   accent: "#81b64c", text: "#ffffff", link: "#009fd9",
   font: "", headingFont: "",
   pageGrain: 0,                // 0-100 film grain over the whole page
+  // game-style effects
+  moveEffect: "none", captureEffect: "none", effectColor: "#ffd400",  // none | pulse | shockwave | sparks | confetti
+  cursorTrail: "none", trailColor: "#ffffff",                         // none | dots | stars
+  pieceIdle: "none",                                                  // none | bob | pulse | rainbow
+  auraWhite: false, auraWhiteColor: "#00c2ff", auraBlack: false, auraBlackColor: "#ff2d55",
+  rgbBorder: false,
+  recolorHints: false, hintColor: "#000000", hoverColor: "#ffffff",
+  screenFilter: "none",                                               // none | vignette | crt | vhs
+  randomSkin: false,           // loadout shuffle: a random skin on every page load
+  // the user's own images
+  lightTile: "", darkTile: "", // per-square tile art; the editor bakes these into boardImage
+  cursorImage: "",             // custom mouse cursor
+  stickers: [],                // [{ id, src, anchor: "board"|"page", x, y, w, rot, opacity, blend }]
+  stickerEdit: false,          // drag mode: move stickers around right on chess.com
   customCss: ""
 };
 
 // Things the user brought themselves. Switching presets never wipes these.
-const SKIN_USER_ASSETS = ["enabled", "customPieces", "boardImage", "pageBgImage", "customCss"];
+const SKIN_USER_ASSETS = ["enabled", "customPieces", "boardImage", "pageBgImage", "customCss", "lightTile", "darkTile", "cursorImage", "stickers", "stickerEdit", "randomSkin"];
+const SKIN_MOVE_FX = ["none", "pulse", "shockwave", "sparks", "confetti"];
+const SKIN_TRAILS = ["none", "dots", "stars"];
+const SKIN_IDLES = ["none", "bob", "pulse", "rainbow"];
+const SKIN_SCREENS = ["none", "vignette", "crt", "vhs"];
+const SKIN_BLENDS = ["normal", "multiply", "screen", "overlay", "difference", "hard-light", "color-dodge", "luminosity"];
 
 const SKIN_PRESETS = {
   downtown: { name: "Downtown '99", v: {
@@ -41,7 +60,8 @@ const SKIN_PRESETS = {
     pieceSat: 80, stickerOutline: true, stickerColor: "#17141a", stickerWidth: 2,
     pageBg: "#2e2a33", panel: "#3b3542", sidebar: "#25212b",
     accent: "#c8553d", text: "#f1e7cf", link: "#7fb5b0",
-    font: "'Courier New', monospace", headingFont: "'Arial Black', Impact, sans-serif", pageGrain: 30 } },
+    font: "'Courier New', monospace", headingFont: "'Arial Black', Impact, sans-serif", pageGrain: 30,
+    moveEffect: "pulse", captureEffect: "sparks", effectColor: "#e0762f", screenFilter: "vignette" } },
   griptape: { name: "Griptape", v: {
     light: "#3d3d3d", dark: "#161616", boardTexture: "griptape", textureStrength: 75, boardRadius: 14,
     boardBorderWidth: 3, boardBorderColor: "#c9a36b",
@@ -49,14 +69,17 @@ const SKIN_PRESETS = {
     stickerOutline: true, stickerColor: "#ffffff", stickerWidth: 2,
     pageBg: "#0d0d0d", panel: "#1a1a1a", sidebar: "#000000",
     accent: "#ff3b1f", text: "#f5f5f5", link: "#ffd400",
-    headingFont: "Impact, 'Arial Black', sans-serif", pageGrain: 15 } },
+    headingFont: "Impact, 'Arial Black', sans-serif", pageGrain: 15,
+    captureEffect: "shockwave", effectColor: "#ff3b1f", pieceIdle: "bob" } },
   blownout: { name: "Blown Out", v: {
     light: "#ff5fd2", dark: "#2b1bff", boardTexture: "scanlines", textureStrength: 55, boardRadius: 0,
     highlight: "#eaff00", highlightOpacity: 65, recolorArrows: true, arrowColor: "#00f7ff",
     pieceEffect: "neon", pieceSat: 220, pieceBright: 115,
     pageBg: "#05030f", panel: "#0e0a24", sidebar: "#000000",
     accent: "#eaff00", text: "#ffffff", link: "#00f7ff",
-    font: "'Arial Black', sans-serif", headingFont: "Impact, sans-serif", pageGrain: 60 } },
+    font: "'Arial Black', sans-serif", headingFont: "Impact, sans-serif", pageGrain: 60,
+    moveEffect: "sparks", captureEffect: "confetti", effectColor: "#eaff00", cursorTrail: "stars", trailColor: "#00f7ff",
+    rgbBorder: true, screenFilter: "vhs" } },
   curbwax: { name: "Curb Wax", v: {
     light: "#f4efe1", dark: "#e3b23c", boardTexture: "concrete", textureStrength: 50, boardRadius: 8,
     highlight: "#2a6f97", stickerOutline: true, stickerColor: "#1d2a35", stickerWidth: 1,
@@ -80,6 +103,7 @@ const SKIN_PRESETS = {
     light: "#0f2a12", dark: "#000000", boardTexture: "scanlines", textureStrength: 40, boardRadius: 0,
     highlight: "#39ff14", pieceEffect: "greenglow",
     pageBg: "#000000", panel: "#041006", sidebar: "#000000",
+    screenFilter: "crt", moveEffect: "pulse", effectColor: "#39ff14",
     accent: "#39ff14", text: "#b6ffb0", link: "#39ff14", font: "'Courier New', monospace", headingFont: "'Courier New', monospace" } },
   vapor: { name: "Vaporwave", v: {
     light: "#ffb3f5", dark: "#6a3fd6", highlight: "#00f0ff", pieceEffect: "neon",
@@ -179,11 +203,22 @@ function buildSkinCss(input) {
   background-repeat: repeat !important;
   background-position: 0 0 !important;
   border-radius: ${skinNum(s.boardRadius, 0)}px !important;
-  ${bw > 0 ? `box-shadow: 0 0 0 ${bw}px ${s.boardBorderColor} !important;` : ""}
+  ${s.rgbBorder ? "animation: skin-rgb 6s linear infinite !important;" : bw > 0 ? `box-shadow: 0 0 0 ${bw}px ${s.boardBorderColor} !important;` : ""}
 }
 ${IB} .coordinate-light { fill: ${s.light} !important; }
 ${IB} .coordinate-dark { fill: ${s.dark} !important; }
 `;
+
+  if (s.rgbBorder) {
+    const w = Math.max(3, bw);
+    css += "@keyframes skin-rgb {" + [0, 60, 120, 180, 240, 300, 360].map((h, i) =>
+      ` ${Math.round(i * 100 / 6)}% { box-shadow: 0 0 0 ${w}px hsl(${h} 100% 55%), 0 0 26px 4px hsl(${h} 100% 55% / .7); }`).join("") + " }\n";
+  }
+  if (s.recolorHints) {
+    css += `${IB} .hint { background-color: ${s.hintColor} !important; opacity: .45 !important; }\n` +
+           `${IB} .capture-hint { border-color: ${s.hintColor} !important; opacity: .45 !important; }\n` +
+           `${IB} .hover-square { border-color: ${s.hoverColor} !important; }\n`;
+  }
 
   // ---- highlights + arrows ----
   if (s.recolorHighlights) {
@@ -203,19 +238,39 @@ ${IB} .coordinate-dark { fill: ${s.dark} !important; }
     if (src) css += `.piece.${code}, .promotion-piece.${code} { background-image: ${src} !important; }\n`;
   }
   const scale = skinNum(s.pieceScale, 100);
-  if (scale !== 100 || Object.keys(custom).length) {
-    css += `${IB} .piece { background-size: ${scale}% ${scale}% !important; background-position: center !important; background-repeat: no-repeat !important; }\n`;
+  const idle = SKIN_IDLES.includes(s.pieceIdle) ? s.pieceIdle : "none";
+  if (scale !== 100 || Object.keys(custom).length || idle === "bob") {
+    css += `${IB} .piece { background-size: ${scale}% ${scale}% !important; background-repeat: no-repeat !important; ${idle === "bob" ? "" : "background-position: center !important;"} }\n`;
   }
-  const fx = [];
-  if (skinNum(s.pieceHue, 0)) fx.push(`hue-rotate(${skinNum(s.pieceHue, 0)}deg)`);
-  if (skinNum(s.pieceSat, 100) !== 100) fx.push(`saturate(${skinNum(s.pieceSat, 100)}%)`);
-  if (skinNum(s.pieceBright, 100) !== 100) fx.push(`brightness(${skinNum(s.pieceBright, 100)}%)`);
+  if (idle === "bob") {
+    css += `@keyframes skin-bob { 0%, 100% { background-position: center 0px; } 50% { background-position: center -5px; } }\n` +
+           `${IB} .piece { animation: skin-bob 1.8s ease-in-out infinite; }\n${IB} .piece:nth-of-type(odd) { animation-delay: -.9s; }\n`;
+  }
+  const base = [];
+  if (skinNum(s.pieceHue, 0)) base.push(`hue-rotate(${skinNum(s.pieceHue, 0)}deg)`);
+  if (skinNum(s.pieceSat, 100) !== 100) base.push(`saturate(${skinNum(s.pieceSat, 100)}%)`);
+  if (skinNum(s.pieceBright, 100) !== 100) base.push(`brightness(${skinNum(s.pieceBright, 100)}%)`);
   if (s.stickerOutline) {
     const w = skinNum(s.stickerWidth, 2), c = s.stickerColor;
-    fx.push(`drop-shadow(${w}px 0 0 ${c}) drop-shadow(-${w}px 0 0 ${c}) drop-shadow(0 ${w}px 0 ${c}) drop-shadow(0 -${w}px 0 ${c})`);
+    base.push(`drop-shadow(${w}px 0 0 ${c}) drop-shadow(-${w}px 0 0 ${c}) drop-shadow(0 ${w}px 0 ${c}) drop-shadow(0 -${w}px 0 ${c})`);
   }
-  if (SKIN_EFFECTS[s.pieceEffect]) fx.push(SKIN_EFFECTS[s.pieceEffect]);
-  if (fx.length) css += `${IB} .piece { filter: ${fx.join(" ")} !important; }\n`;
+  if (SKIN_EFFECTS[s.pieceEffect]) base.push(SKIN_EFFECTS[s.pieceEffect]);
+  // Each side gets its own filter chain so team auras can differ.
+  for (const side of ["w", "b"]) {
+    const fx = [...base];
+    const on = side === "w" ? s.auraWhite : s.auraBlack, col = side === "w" ? s.auraWhiteColor : s.auraBlackColor;
+    if (on) fx.push(`drop-shadow(0 0 5px ${col}) drop-shadow(0 0 2px ${col})`);
+    const sel = `${IB} .piece:is(${["p", "n", "b", "r", "q", "k"].map((p) => "." + side + p).join(", ")})`;
+    const chain = fx.join(" ");
+    if (idle === "rainbow" || idle === "pulse") {
+      // Animated filters can't sit under an !important rule, so the whole chain lives in the keyframes.
+      const a = idle === "rainbow" ? ["hue-rotate(0deg)", "hue-rotate(360deg)"] : ["brightness(100%)", "brightness(135%)"];
+      css += `@keyframes skin-idle-${side} { from { filter: ${chain} ${a[0]}; } to { filter: ${chain} ${a[1]}; } }\n` +
+             `${sel} { animation: skin-idle-${side} ${idle === "rainbow" ? "5s linear infinite" : "1.4s ease-in-out infinite alternate"}; }\n`;
+    } else if (chain) {
+      css += `${sel} { filter: ${chain} !important; }\n`;
+    }
+  }
 
   // ---- site ----
   if (s.recolorSite) {
@@ -257,6 +312,18 @@ html, body, body.theme-background { background-color: ${s.pageBg} !important; }
     css += `html::after { content: ""; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background-image: ${skinNoise(0.9, 2, 1.8, -0.5, 1, true, 240)}; background-size: 240px 240px; opacity: ${(grain / 100 * 0.35).toFixed(3)}; mix-blend-mode: overlay; }\n`;
   }
 
+  const scan = "repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px)";
+  const vig = "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%)";
+  const screens = {
+    vignette: `background-image: ${vig};`,
+    crt: `background-image: ${scan}, ${vig};`,
+    vhs: `background-image: linear-gradient(180deg, transparent 0 46%, rgba(255,255,255,.07) 50%, transparent 54% 100%), ${scan}, linear-gradient(90deg, rgba(255,0,80,.05), rgba(0,200,255,.05)); background-size: 100% 300%, auto, auto; animation: skin-vhs 5s linear infinite;`
+  };
+  if (screens[s.screenFilter]) {
+    css += `@keyframes skin-vhs { from { background-position: 0 150%, 0 0, 0 0; } to { background-position: 0 -150%, 0 0, 0 0; } }\n` +
+           `html::before { content: ""; position: fixed; inset: 0; z-index: 2147483001; pointer-events: none; ${screens[s.screenFilter]} }\n`;
+  }
+  if (s.cursorImage) css += `html, body, body * { cursor: ${skinUrl(s.cursorImage)} 4 4, auto !important; }\n`;
   if (s.customCss) css += `\n/* custom */\n${s.customCss}\n`;
   return css;
 }

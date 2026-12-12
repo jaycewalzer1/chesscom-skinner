@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Skinner for Chess.com",
-  "version": "2.0.1",
+  "version": "2.2.0",
   "description": "Reskin chess.com: board colors and textures, piece art, stickers, site colors, fonts, saved skins. Cosmetic only.",
   "permissions": [
     "storage",
